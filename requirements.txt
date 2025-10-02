@@ -1,0 +1,46 @@
+# Core Dependencies
+torch>=2.1.0
+torchvision>=0.16.0
+numpy>=1.24.0
+transformers>=4.35.0
+
+# Quantization
+# torchao  # INT4 참고용 (선택)
+
+# Data Processing
+datasets>=2.14.0
+tokenizers>=0.15.0
+sentencepiece>=0.1.99
+
+# Training Utilities
+accelerate>=0.24.0
+wandb>=0.16.0
+tensorboard>=2.15.0
+tqdm>=4.66.0
+
+# Configuration
+pyyaml>=6.0
+omegaconf>=2.3.0
+
+# Testing
+pytest>=7.4.0
+pytest-cov>=4.1.0
+
+# Code Quality
+black>=23.10.0
+flake8>=6.1.0
+mypy>=1.6.0
+
+# Performance
+psutil>=5.9.0
+py3nvml>=0.2.7  # GPU 모니터링
+
+# Distributed Training
+deepspeed>=0.12.0  # 선택사항
+
+# Development
+ipython>=8.17.0
+jupyter>=1.0.0
+matplotlib>=3.8.0
+seaborn>=0.13.0
+

@@ -1,0 +1,152 @@
+# Phase 0: FP32 Baseline Configuration
+# Cerebras-GPT-1.3B Fine-tuning
+
+# ==================== Model ====================
+model:
+  name: "cerebras/Cerebras-GPT-1.3B"
+  type: "cerebras-gpt"
+  pretrained: true
+  load_in_8bit: false
+  
+  # 모델 구조 (참고용 - HuggingFace에서 자동 로드)
+  hidden_size: 2048
+  num_layers: 24
+  num_attention_heads: 16
+  intermediate_size: 8192
+  max_position_embeddings: 2048
+  vocab_size: 50257
+
+# ==================== Data ====================
+data:
+  dataset_name: "wikitext"  # 또는 커스텀 데이터셋 경로
+  dataset_config: "wikitext-2-raw-v1"
+  
+  # 데이터 분할
+  train_split: "train"
+  validation_split: "validation"
+  test_split: "test"
+  
+  # 토크나이저
+  tokenizer_name: "cerebras/Cerebras-GPT-1.3B"
+  max_seq_length: 1024  # Cerebras-GPT의 컨텍스트 윈도우: 2048
+  
+  # 데이터 로딩
+  num_workers: 4
+  preprocessing_num_workers: 8
+  
+  # 샘플링 (디버깅용)
+  max_train_samples: null  # null = 전체 사용
+  max_eval_samples: null
+
+# ==================== Training ====================
+training:
+  # 기본 설정
+  output_dir: "./checkpoints/phase0_fp32"
+  num_train_epochs: 3
+  per_device_train_batch_size: 4
+  per_device_eval_batch_size: 8
+  gradient_accumulation_steps: 8  # 효과적인 배치 크기: 4 * 8 = 32
+  
+  # Optimizer
+  optimizer: "adamw"
+  learning_rate: 5.0e-5
+  weight_decay: 0.01
+  adam_beta1: 0.9
+  adam_beta2: 0.999
+  adam_epsilon: 1.0e-8
+  max_grad_norm: 1.0
+  
+  # 스케줄러
+  lr_scheduler_type: "cosine"
+  warmup_ratio: 0.1  # 전체 step의 10%를 warmup
+  
+  # Mixed Precision
+  fp16: false
+  bf16: false  # A100에서는 bf16 권장
+  
+  # 평가 및 저장
+  evaluation_strategy: "steps"
+  eval_steps: 500
+  save_strategy: "steps"
+  save_steps: 500
+  save_total_limit: 3  # 최대 3개 체크포인트 유지
+  
+  # 로깅
+  logging_dir: "./logs/phase0_fp32"
+  logging_strategy: "steps"
+  logging_steps: 100
+  report_to: ["tensorboard", "wandb"]
+  
+  # 재현성
+  seed: 42
+  data_seed: 42
+  
+  # 성능
+  dataloader_pin_memory: true
+  dataloader_num_workers: 4
+
+# ==================== Distributed Training ====================
+distributed:
+  # DDP 설정 (여러 GPU 사용 시)
+  backend: "nccl"  # Windows에서는 "gloo"
+  find_unused_parameters: false
+  
+  # DeepSpeed (선택사항)
+  use_deepspeed: false
+  deepspeed_config: null
+
+# ==================== Evaluation ====================
+evaluation:
+  # 평가 메트릭
+  metrics:
+    - "perplexity"
+    - "loss"
+  
+  # Perplexity 목표
+  target_perplexity: 15.0
+  
+  # Early stopping
+  early_stopping_patience: 5
+  early_stopping_threshold: 0.01
+
+# ==================== Checkpointing ====================
+checkpoint:
+  resume_from_checkpoint: null  # 체크포인트 경로 또는 null
+  save_optimizer_state: true
+  save_scheduler_state: true
+
+# ==================== Hardware ====================
+hardware:
+  # GPU 설정
+  use_cuda: true
+  cuda_devices: [0]  # 사용할 GPU ID 리스트
+  
+  # 메모리 최적화
+  gradient_checkpointing: false  # 메모리 부족 시 true로 설정
+  empty_cache_steps: 100  # N step마다 CUDA 캐시 비우기
+
+# ==================== Logging & Monitoring ====================
+monitoring:
+  # W&B 설정
+  wandb_project: "cpp_qat"
+  wandb_run_name: "phase0_fp32_baseline"
+  wandb_entity: null  # W&B username 또는 team
+  
+  # 추가 로깅
+  log_model_summary: true
+  log_first_batch: true
+  
+  # 시스템 모니터링
+  log_gpu_memory: true
+  log_cpu_usage: true
+
+# ==================== Debug ====================
+debug:
+  # 빠른 테스트 실행
+  fast_dev_run: false  # true이면 1 epoch만 실행
+  overfit_batches: 0  # > 0이면 N개 배치만 반복 학습 (오버피팅 테스트)
+  
+  # 프로파일링
+  profile: false
+  profile_steps: [100, 110]  # 프로파일링할 step 범위
+
